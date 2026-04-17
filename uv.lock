@@ -110,7 +110,7 @@ wheels = [
 ]
 
 [[package]]
-name = "lab2"
+name = "lab3"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
