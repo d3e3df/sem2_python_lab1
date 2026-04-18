@@ -1,7 +1,5 @@
-import pytest
-
 from src.task import Task
-from src.task_queue import LazyFilterIterator, TaskIterator, TaskQueue
+from src.task_queue import TaskQueue
 
 
 class TestTaskQueue:
@@ -71,15 +69,6 @@ class TestTaskQueue:
         result = [task for task in queue]
         assert result == []
 
-    def test_filter_returns_lazy_iterator(self) -> None:
-        """filter возвращает LazyFilterIterator"""
-        queue = TaskQueue()
-        queue.add_task(Task("idn001", "Описание"))
-
-        result = queue.filter(lambda t: True)
-
-        assert isinstance(result, LazyFilterIterator)
-
     def test_filter_by_status(self) -> None:
         """Фильтрация по статусу"""
         queue = TaskQueue()
@@ -141,61 +130,3 @@ class TestTaskQueue:
         result = [task.id for task in ready_high_priority]
 
         assert result == ["idn001"]
-
-
-class TestTaskIterator:
-    """Тесты для TaskIterator"""
-
-    def test_iterator_raises_stop_iteration(self) -> None:
-        """Итератор выбрасывает StopIteration в конце"""
-        tasks = [Task("idn001", "Описание")]
-        iterator = TaskIterator(tasks)
-
-        assert next(iterator).id == "idn001"
-
-        with pytest.raises(StopIteration):
-            next(iterator)
-
-    def test_iterator_works_with_empty_list(self) -> None:
-        """Итератор для пустого списка сразу выбрасывает StopIteration"""
-        iterator = TaskIterator([])
-
-        with pytest.raises(StopIteration):
-            next(iterator)
-
-
-class TestLazyFilterIterator:
-    """Тесты для LazyFilterIterator"""
-
-    def test_filter_iterator_skips_non_matching(self) -> None:
-        """Фильтр пропускает неподходящие задачи"""
-        tasks = [
-            Task("idn001", "Описание1", priority="low"),
-            Task("idn002", "Описание2", priority="high"),
-            Task("idn003", "Описание3", priority="low"),
-        ]
-
-        filtered = LazyFilterIterator(tasks, lambda t: t.priority == "high")
-        result = [task.id for task in filtered]
-
-        assert result == ["idn002"]
-
-    def test_filter_iterator_no_matches(self) -> None:
-        """Фильтр без подходящих задач возвращает пустой результат"""
-        tasks = [Task("idn001", "Описание", priority="low")]
-
-        filtered = LazyFilterIterator(tasks, lambda t: t.priority == "high")
-        result = [task.id for task in filtered]
-
-        assert result == []
-
-    def test_filter_iterated_multiple_times(self) -> None:
-        """Повторная итерация по фильтру"""
-        tasks = [Task("idn001", "Описание", priority="high")]
-        filtered = LazyFilterIterator(tasks, lambda t: t.priority == "high")
-
-        first_pass = [task.id for task in filtered]
-        second_pass = [task.id for task in filtered]
-
-        assert first_pass == ["idn001"]
-        assert second_pass == ["idn001"]

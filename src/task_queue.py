@@ -11,7 +11,7 @@ class TaskQueue:
         self._tasks: list[Task] = []
 
     def add_task(self, task: Task) -> None:
-        """Добавляет задачу в очередь"""
+        """Добавляет одну задачу в очередь"""
         self._tasks.append(task)
 
     def add_tasks(self, tasks: list[Task]) -> None:
@@ -23,57 +23,32 @@ class TaskQueue:
         return len(self._tasks)
 
     def __iter__(self) -> Iterator[Task]:
-        """Возвращает итератор по всем задачам"""
-        return TaskIterator(self._tasks)
+        """Генератор для итерации по всем задачам"""
+        for task in self._tasks:
+            yield task
 
-    def filter(self, predicate: Callable[[Task], bool]) -> "LazyFilterIterator":
-        """Возвращает ленивый итератор с фильтрацией"""
-        return LazyFilterIterator(self._tasks, predicate)
-
-
-class TaskIterator:
-    """Итератор для очереди задач"""
-
-    def __init__(self, tasks: list[Task]) -> None:
-        self._tasks = tasks
-        self._index = 0
-
-    def __iter__(self) -> "TaskIterator":
-        return TaskIterator(self._tasks)
-
-    def __next__(self) -> Task:
-        """Возвращает следующую задачу"""
-        if self._index >= len(self._tasks):
-            raise StopIteration
-        task = self._tasks[self._index]
-        self._index += 1
-        return task
+    def filter(self, predicate: Callable[[Task], bool]) -> "FilteredTaskQueue":
+        """Возвращает ленивый фильтр в виде отдельной коллекции"""
+        return FilteredTaskQueue(self._tasks, predicate)
 
 
-class LazyFilterIterator:
-    """Ленивый итератор для фильтрации задач"""
+class FilteredTaskQueue:
+    """Коллекция отфильтрованных задач"""
 
     def __init__(self, tasks: list[Task], predicate: Callable[[Task], bool]) -> None:
         self._tasks = tasks
         self._predicate = predicate
-        self._index = 0
 
-    def __iter__(self) -> "LazyFilterIterator":
-        return LazyFilterIterator(self._tasks, self._predicate)
-
-    def __next__(self) -> Task:
-        """Ищет следующую задачу, удовлетворяющую предикату"""
-        while self._index < len(self._tasks):
-            task = self._tasks[self._index]
-            self._index += 1
+    def __iter__(self) -> Iterator[Task]:
+        """Генератор для ленивой фильтрации"""
+        for task in self._tasks:
             if self._predicate(task):
-                return task
-        raise StopIteration
+                yield task
 
-    def filter(self, predicate: Callable[[Task], bool]) -> "LazyFilterIterator":
-        """Создает новый ленивый фильтр поверх существующего"""
+    def filter(self, predicate: Callable[[Task], bool]) -> "FilteredTaskQueue":
+        """Создает новый фильтр поверх существующего"""
 
-        def combined_predicate(t: Task) -> bool:
-            return self._predicate(t) and predicate(t)
+        def combined_predicate(task: Task) -> bool:
+            return self._predicate(task) and predicate(task)
 
-        return LazyFilterIterator(self._tasks, combined_predicate)
+        return FilteredTaskQueue(self._tasks, combined_predicate)
