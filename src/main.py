@@ -62,11 +62,9 @@ async def main():
         print(f"   Зарегистрировано обработчиков: {len(handlers)}")
 
         print("\n4. Запуск асинхронного исполнителя...")
-        executor = TaskExecutor(queue=async_queue, handlers=handlers, num_workers=3)
+        executor = TaskExecutor(queue=async_queue, handlers=handlers)
 
-    await executor.start()
-    await async_queue.join()
-    await executor.stop(graceful=True)
+    await executor.run()
 
     print("\nРЕЗУЛЬТАТЫ ВЫПОЛНЕНИЯ:")
     print(f"  Всего добавлено задач: {async_queue.total_added}")
